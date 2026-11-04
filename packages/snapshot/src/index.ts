@@ -47,6 +47,9 @@ export const SnapshotSchema = z.strictObject({
     if ((metric.availability === "available") !== (metric.usdPerSettledEpisode !== null)) {
       context.addIssue({ code: "custom", message: "Available metrics require a ratio; unavailable metrics forbid one." });
     }
+    if (metric.availability === "available" && metric.basis === "none") {
+      context.addIssue({ code: "custom", message: "An available metric must identify at least one cost basis." });
+    }
     if (metric.denominatorSettledEpisodes > metric.eligibleEpisodeCount) {
       context.addIssue({ code: "custom", message: "The denominator cannot exceed eligible episodes." });
     }

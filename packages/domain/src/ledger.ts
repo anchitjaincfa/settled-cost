@@ -1,4 +1,5 @@
 import { sumMicroUsd } from "./money.js";
+import { parseInstant } from "./time.js";
 import type { CostBasis, CostLine } from "./types.js";
 
 export function validateLedger(lines: readonly CostLine[]): void {
@@ -8,14 +9,17 @@ export function validateLedger(lines: readonly CostLine[]): void {
     if (ids.has(line.id)) throw new Error(`Duplicate ledger line id: ${line.id}`);
     ids.add(line.id);
     byId.set(line.id, line);
+    parseInstant(line.effectiveAt, `effectiveAt for ${line.id}`);
     if (line.kind === "reversal") {
       if (!line.reversesLineId) throw new Error(`Reversal ${line.id} must reference a line.`);
+      if (line.replacesLineId) throw new Error(`Reversal ${line.id} cannot replace a line.`);
       if (line.microUsd >= 0n) throw new Error(`Reversal ${line.id} must be negative.`);
     } else {
       if (line.reversesLineId) throw new Error(`Only reversals may set reversesLineId: ${line.id}`);
       if (line.microUsd < 0n) throw new Error(`Negative line ${line.id} must be an explicit reversal.`);
     }
   }
+
   const reversedIds = new Set<string>();
   for (const line of lines) {
     if (!line.reversesLineId) continue;
@@ -37,8 +41,41 @@ export function validateLedger(lines: readonly CostLine[]): void {
     ) {
       throw new Error(`Reversal ${line.id} must preserve cohort, episode, category, and basis.`);
     }
-    if (line.effectiveAt < original.effectiveAt) {
+    if (
+      parseInstant(line.effectiveAt, `effectiveAt for ${line.id}`) <
+      parseInstant(original.effectiveAt, `effectiveAt for ${original.id}`)
+    ) {
       throw new Error(`Reversal ${line.id} cannot predate ${original.id}.`);
+    }
+  }
+
+  const replacedIds = new Set<string>();
+  for (const line of lines) {
+    if (!line.replacesLineId) continue;
+    if (line.kind === "reversal") throw new Error(`Reversal ${line.id} cannot be a replacement.`);
+    if (replacedIds.has(line.replacesLineId)) {
+      throw new Error(`Ledger line ${line.replacesLineId} is replaced more than once.`);
+    }
+    replacedIds.add(line.replacesLineId);
+    const original = byId.get(line.replacesLineId);
+    if (!original || original.kind === "reversal") {
+      throw new Error(`Replacement ${line.id} references an invalid line.`);
+    }
+    if (!reversedIds.has(original.id)) {
+      throw new Error(`Replacement ${line.id} requires an explicit reversal of ${original.id}.`);
+    }
+    if (
+      line.cohortId !== original.cohortId ||
+      line.episodeId !== original.episodeId ||
+      line.category !== original.category
+    ) {
+      throw new Error(`Replacement ${line.id} must preserve cohort, episode, and category.`);
+    }
+    if (
+      parseInstant(line.effectiveAt, `effectiveAt for ${line.id}`) <
+      parseInstant(original.effectiveAt, `effectiveAt for ${original.id}`)
+    ) {
+      throw new Error(`Replacement ${line.id} cannot predate ${original.id}.`);
     }
   }
 }

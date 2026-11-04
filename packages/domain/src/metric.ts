@@ -1,5 +1,6 @@
 import { codeUnitCompare, divideRoundedHalfUp } from "./money.js";
 import { ledgerTotal, totalsByBasis, validateLedger } from "./ledger.js";
+import { parseInstant } from "./time.js";
 import type {
   BasisAmount,
   CohortInput,
@@ -17,36 +18,35 @@ const HANDLING: readonly HandlingMode[] = [
 const EVIDENCE: readonly OutcomeEvidence[] = ["confirmed", "assumed", "timeout"];
 const COST_GAPS = new Set(["missing_usage", "unknown_price", "invoice_residual"]);
 
-function timestamp(value: string, field: string): number {
-  const parsed = Date.parse(value);
-  if (!Number.isFinite(parsed)) throw new Error(`Invalid ${field}: ${value}`);
-  return parsed;
-}
-
 export function isSettledUnderPolicy(input: CohortInput, episode: Episode): boolean {
   if (episode.state !== "settled" || !episode.resolvedAt || !episode.sourceWatermark) return false;
-  const resolvedAt = timestamp(episode.resolvedAt, "resolvedAt");
+  const resolvedAt = parseInstant(episode.resolvedAt, "resolvedAt");
   const deadline = resolvedAt + input.policy.reopenWindowHours * 60 * 60 * 1_000;
   const coveredThrough = Math.min(
-    timestamp(input.asOf, "asOf"),
-    timestamp(episode.sourceWatermark, "sourceWatermark"),
+    parseInstant(input.asOf, "asOf"),
+    parseInstant(episode.sourceWatermark, "sourceWatermark"),
   );
   return deadline <= coveredThrough;
 }
 
 export function computeFullyLoadedMetric(input: CohortInput): FullyLoadedMetric {
   validateLedger(input.ledger);
+  const asOf = parseInstant(input.asOf, "asOf");
   const episodeById = new Map<string, Episode>();
   for (const episode of input.episodes) {
     if (episodeById.has(episode.id)) throw new Error(`Duplicate episode id: ${episode.id}`);
     if (episode.cohortId !== input.id) {
       throw new Error(`Episode ${episode.id} belongs to another cohort.`);
     }
+    parseInstant(episode.openedAt, `openedAt for ${episode.id}`);
     episodeById.set(episode.id, episode);
   }
   for (const line of input.ledger) {
     if (line.episodeId !== null && !episodeById.has(line.episodeId)) {
       throw new Error(`Ledger line ${line.id} references unknown episode ${line.episodeId}.`);
+    }
+    if (line.episodeId !== null && line.cohortId !== input.id) {
+      throw new Error(`Ledger line ${line.id} belongs to another cohort.`);
     }
   }
 
@@ -54,16 +54,25 @@ export function computeFullyLoadedMetric(input: CohortInput): FullyLoadedMetric 
   const eligibleIds = new Set(eligibleEpisodes.map(({ id }) => id));
   const settled = eligibleEpisodes.filter((episode) => isSettledUnderPolicy(input, episode));
   const cohortLedger = input.ledger.filter(
-    (line) => line.cohortId === input.id && (line.episodeId === null || eligibleIds.has(line.episodeId)),
+    (line) =>
+      line.cohortId === input.id &&
+      parseInstant(line.effectiveAt, `effectiveAt for ${line.id}`) <= asOf &&
+      (line.episodeId === null || eligibleIds.has(line.episodeId)),
   );
 
+  const netByEpisode = new Map<string, bigint>();
+  for (const line of cohortLedger) {
+    if (line.episodeId !== null) {
+      netByEpisode.set(line.episodeId, (netByEpisode.get(line.episodeId) ?? 0n) + line.microUsd);
+    }
+  }
   for (const episode of eligibleEpisodes) {
-    const hasDirectCost = cohortLedger.some((line) => line.episodeId === episode.id);
+    const hasPositiveDirectCost = (netByEpisode.get(episode.id) ?? 0n) > 0n;
     const hasLinkedCostGap = input.gaps.some(
       (gap) => gap.episodeId === episode.id && COST_GAPS.has(gap.kind),
     );
-    if (!hasDirectCost && !hasLinkedCostGap) {
-      throw new Error(`Eligible episode ${episode.id} has neither direct cost nor a linked cost gap.`);
+    if (!hasPositiveDirectCost && !hasLinkedCostGap) {
+      throw new Error(`Eligible episode ${episode.id} has neither net direct cost nor a linked cost gap.`);
     }
   }
 
@@ -73,9 +82,11 @@ export function computeFullyLoadedMetric(input: CohortInput): FullyLoadedMetric 
     .filter(([, microUsd]) => microUsd !== 0n)
     .sort(([a], [b]) => codeUnitCompare(a, b))
     .map(([basis, microUsd]) => ({ basis, microUsd }));
-  const hasCostPopulation = cohortLedger.length > 0;
+  const hasCostPopulation = numeratorMicroUsd > 0n;
   const numeratorCompleteness = input.gaps.some(
-    (gap) => COST_GAPS.has(gap.kind) && gap.affectedMicroUsd === null,
+    (gap) =>
+      COST_GAPS.has(gap.kind) ||
+      (gap.kind === "unattributed_cost" && gap.affectedMicroUsd === null),
   ) ? "lower_bound" : "complete";
   const availability =
     !hasCostPopulation
