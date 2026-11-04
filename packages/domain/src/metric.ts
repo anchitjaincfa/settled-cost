@@ -42,20 +42,26 @@ export function computeFullyLoadedMetric(input: CohortInput): FullyLoadedMetric 
     episodeById.set(episode.id, episode);
   }
   for (const line of input.ledger) {
+    if (line.cohortId !== input.id) {
+      throw new Error(`Ledger line ${line.id} belongs to another cohort.`);
+    }
     if (line.episodeId !== null && !episodeById.has(line.episodeId)) {
       throw new Error(`Ledger line ${line.id} references unknown episode ${line.episodeId}.`);
     }
-    if (line.episodeId !== null && line.cohortId !== input.id) {
-      throw new Error(`Ledger line ${line.id} belongs to another cohort.`);
-    }
   }
 
-  const eligibleEpisodes = input.episodes.filter((episode) => episode.agentRuns > 0);
+  const eligibleEpisodes = input.episodes.filter(
+    (episode) =>
+      episode.agentRuns > 0 &&
+      parseInstant(episode.openedAt, `openedAt for ${episode.id}`) <= asOf,
+  );
   const eligibleIds = new Set(eligibleEpisodes.map(({ id }) => id));
+  const relevantGaps = input.gaps.filter(
+    (gap) => gap.episodeId === null || eligibleIds.has(gap.episodeId),
+  );
   const settled = eligibleEpisodes.filter((episode) => isSettledUnderPolicy(input, episode));
   const cohortLedger = input.ledger.filter(
     (line) =>
-      line.cohortId === input.id &&
       parseInstant(line.effectiveAt, `effectiveAt for ${line.id}`) <= asOf &&
       (line.episodeId === null || eligibleIds.has(line.episodeId)),
   );
@@ -68,7 +74,7 @@ export function computeFullyLoadedMetric(input: CohortInput): FullyLoadedMetric 
   }
   for (const episode of eligibleEpisodes) {
     const hasPositiveDirectCost = (netByEpisode.get(episode.id) ?? 0n) > 0n;
-    const hasLinkedCostGap = input.gaps.some(
+    const hasLinkedCostGap = relevantGaps.some(
       (gap) => gap.episodeId === episode.id && COST_GAPS.has(gap.kind),
     );
     if (!hasPositiveDirectCost && !hasLinkedCostGap) {
@@ -83,10 +89,8 @@ export function computeFullyLoadedMetric(input: CohortInput): FullyLoadedMetric 
     .sort(([a], [b]) => codeUnitCompare(a, b))
     .map(([basis, microUsd]) => ({ basis, microUsd }));
   const hasCostPopulation = numeratorMicroUsd > 0n;
-  const numeratorCompleteness = input.gaps.some(
-    (gap) =>
-      COST_GAPS.has(gap.kind) ||
-      (gap.kind === "unattributed_cost" && gap.affectedMicroUsd === null),
+  const numeratorCompleteness = relevantGaps.some(
+    (gap) => COST_GAPS.has(gap.kind) || gap.kind === "unattributed_cost",
   ) ? "lower_bound" : "complete";
   const availability =
     !hasCostPopulation
@@ -119,7 +123,7 @@ export function computeFullyLoadedMetric(input: CohortInput): FullyLoadedMetric 
     basisComposition,
     outcomeMaturity: input.outcomeMaturity,
     costMaturity: input.costMaturity,
-    gapIds: input.gaps.map(({ id }) => id).sort(codeUnitCompare),
+    gapIds: relevantGaps.map(({ id }) => id).sort(codeUnitCompare),
     handlingBreakdown,
     evidenceBreakdown,
   };

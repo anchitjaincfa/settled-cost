@@ -21,12 +21,14 @@ export function validateLedger(lines: readonly CostLine[]): void {
   }
 
   const reversedIds = new Set<string>();
+  const reversalByOriginal = new Map<string, CostLine>();
   for (const line of lines) {
     if (!line.reversesLineId) continue;
     if (reversedIds.has(line.reversesLineId)) {
       throw new Error(`Ledger line ${line.reversesLineId} is reversed more than once.`);
     }
     reversedIds.add(line.reversesLineId);
+    reversalByOriginal.set(line.reversesLineId, line);
     const original = byId.get(line.reversesLineId);
     if (!original) throw new Error(`Reversal ${line.id} references a missing line.`);
     if (original.kind === "reversal") throw new Error("A reversal cannot reverse another reversal.");
@@ -61,7 +63,8 @@ export function validateLedger(lines: readonly CostLine[]): void {
     if (!original || original.kind === "reversal") {
       throw new Error(`Replacement ${line.id} references an invalid line.`);
     }
-    if (!reversedIds.has(original.id)) {
+    const reversal = reversalByOriginal.get(original.id);
+    if (!reversal) {
       throw new Error(`Replacement ${line.id} requires an explicit reversal of ${original.id}.`);
     }
     if (
@@ -73,9 +76,9 @@ export function validateLedger(lines: readonly CostLine[]): void {
     }
     if (
       parseInstant(line.effectiveAt, `effectiveAt for ${line.id}`) <
-      parseInstant(original.effectiveAt, `effectiveAt for ${original.id}`)
+      parseInstant(reversal.effectiveAt, `effectiveAt for ${reversal.id}`)
     ) {
-      throw new Error(`Replacement ${line.id} cannot predate ${original.id}.`);
+      throw new Error(`Replacement ${line.id} cannot predate its reversal ${reversal.id}.`);
     }
   }
 }
