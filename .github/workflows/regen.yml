@@ -1,0 +1,40 @@
+name: regen
+
+on:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: "Why regeneration is needed"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22.23.4"
+      - run: corepack enable
+      - name: Generate lockfile artifact without local or branch writes
+        run: pnpm install --lockfile-only --ignore-scripts
+      - name: Guard truth goldens
+        run: |
+          if [[ -n "$(git status --porcelain -- tests/goldens/truth/)" ]]; then
+            echo "Regen may not change truth goldens"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: regenerated-artifacts-${{ github.sha }}
+          path: pnpm-lock.yaml
+          if-no-files-found: error
+      - name: Procedural next step
+        run: echo "An agent may commit the SHA-bound artifact through the Git Data API after review. This workflow intentionally cannot push."

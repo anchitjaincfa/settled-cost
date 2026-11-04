@@ -1,0 +1,22 @@
+{
+  "name": "settled-cost",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A simulated preview of task-level AI agent economics and settlement.",
+  "packageManager": "pnpm@10.20.0",
+  "engines": {
+    "node": ">=22.23.4 <23"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @settled-cost/web dev",
+    "build": "pnpm -r --if-present build",
+    "check": "node scripts/validate-foundation.mjs && pnpm -r --if-present check",
+    "test": "pnpm -r --if-present test",
+    "lint": "pnpm -r --if-present lint",
+    "format:check": "pnpm -r --if-present format:check",
+    "ci": "pnpm run check && pnpm run test && pnpm run build"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

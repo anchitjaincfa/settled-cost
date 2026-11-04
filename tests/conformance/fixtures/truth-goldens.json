@@ -1,0 +1,19 @@
+{
+  "fixtureVersion": "1.0.0",
+  "authorship": "hand-authored-from-normative-formula",
+  "scenario": "representative-24-episodes",
+  "expected": {
+    "episodes": 24,
+    "settled": 19,
+    "open": 3,
+    "failed": 2,
+    "numeratorMicroUsd": "9225000",
+    "denominatorSettledEpisodes": 19,
+    "microUsdPerSettledEpisode": "485526",
+    "basisCompositionMicroUsd": {
+      "assumed_rate": "1360000",
+      "invoice_allocated": "1680000",
+      "list_estimate": "6185000"
+    }
+  }
+}
