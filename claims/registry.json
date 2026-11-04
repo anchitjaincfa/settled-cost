@@ -1,0 +1,41 @@
+{
+  "$schema": "./registry.schema.json",
+  "version": 1,
+  "claims": [
+    {
+      "id": "preview-origin",
+      "text": "The preview uses fictional, deterministic simulated data.",
+      "status": "implemented-in-preview",
+      "evidence": ["scenario-origin-check", "rendered-origin-scan"],
+      "surfaces": ["demo", "receipts", "exports", "print", "social"]
+    },
+    {
+      "id": "no-customer-data",
+      "text": "The preview does not accept customer data.",
+      "status": "designed-for-preview",
+      "evidence": ["static-output-check", "no-forms-check", "network-allowlist"],
+      "surfaces": ["security", "limitations"]
+    },
+    {
+      "id": "recomputation-only",
+      "text": "A matching receipt shows recomputation from the bundled inputs and rules, not independent truth.",
+      "status": "modeled-pure",
+      "evidence": ["receipt-tamper-suite", "verifier-copy-check"],
+      "surfaces": ["verify", "receipts", "method"]
+    },
+    {
+      "id": "no-live-integrations",
+      "text": "Input shapes are modeled from public documentation and are not live-integration-verified.",
+      "status": "designed-for-preview",
+      "evidence": ["connector-wording-scan"],
+      "surfaces": ["architecture", "limitations"]
+    }
+  ],
+  "statusDefinitions": {
+    "implemented-in-preview": "Implemented and testable in the static simulated preview.",
+    "modeled-pure": "Implemented in pure domain logic but not backed by live infrastructure.",
+    "designed-for-preview": "Specified as an enforced property of the static preview; evidence is required before launch.",
+    "designed-only": "Specified but not implemented.",
+    "not-started": "Roadmap only."
+  }
+}

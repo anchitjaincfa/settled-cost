@@ -1,0 +1,36 @@
+name: security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: none
+
+jobs:
+  supply-chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Reject obvious secret-shaped files
+        run: |
+          if find . -type f \( -name '.env' -o -name '*.pem' -o -name '*.key' -o -name 'id_rsa' \) -print -quit | grep -q .; then
+            echo "Secret-shaped file found"
+            exit 1
+          fi
+      - name: Workflow policy
+        run: |
+          ! grep -R --line-number -E 'uses: [^ ]+@(main|master|v[0-9]+)$' .github/workflows
+          ! grep -R --line-number 'permissions: write-all' .github/workflows
+      - name: Capability note
+        run: |
+          echo "Current private-repository plan lacks enforced rulesets/branch protection and enabled native scanning."
+          echo "Dedicated gitleaks, Semgrep, and OSV jobs are added with the application lockfile in the next foundation commit."

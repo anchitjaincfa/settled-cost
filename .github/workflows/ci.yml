@@ -1,0 +1,50 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main, foundation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22"
+      - name: Enable pnpm
+        run: corepack enable
+      - name: Validate foundation artifacts
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('package.json')); JSON.parse(require('fs').readFileSync('claims/registry.json')); JSON.parse(require('fs').readFileSync('claims/registry.schema.json'))"
+          test ! -e .env
+          test ! -d .vercel
+      - name: Bootstrap lockfile policy
+        id: lockfile
+        shell: bash
+        run: |
+          if [[ -f pnpm-lock.yaml ]]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          elif [[ "${{ github.event_name }}" == "push" && "${{ github.ref_name }}" == "foundation" ]]; then
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Bootstrap state: dispatch regen, review its artifact, and commit pnpm-lock.yaml through the Git Data API."
+          else
+            echo "pnpm-lock.yaml is required before pull request or main."
+            exit 1
+          fi
+      - name: Install without scripts
+        if: steps.lockfile.outputs.present == 'true'
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Workspace checks
+        if: steps.lockfile.outputs.present == 'true'
+        run: pnpm ci
