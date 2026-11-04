@@ -1,0 +1,15 @@
+{
+  "name": "@settled-cost/conformance",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@settled-cost/domain": "workspace:*",
+    "@settled-cost/scenarios": "workspace:*",
+    "@settled-cost/snapshot": "workspace:*",
+    "vitest": "^4.0.18"
+  }
+}
