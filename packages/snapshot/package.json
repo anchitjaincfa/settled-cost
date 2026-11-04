@@ -1,0 +1,12 @@
+{
+  "name": "@settled-cost/snapshot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@settled-cost/domain": "workspace:*",
+    "@settled-cost/scenarios": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}
