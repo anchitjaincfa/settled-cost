@@ -1,11 +1,11 @@
 export type Job={id:string;episode:string;subject:string;state:string;handled:string;cost:string;basis:string;maturity:string;gaps:number;retries:number;model:string;duration:string;assurance:string};
 export const asOf="October 31, 2026 · 23:59 UTC";
-export const cohort="AI-touched support episodes opened Oct 1–31, 2026";
+export const cohort="AI-touched support episodes opened Sep 1–30, 2026";
 export const stats={fullyLoaded:"$6.84",settled:118,spend:"$807.44",provisional:14,open:11,gaps:7,recurrence:"6.2%"};
 export const jobs:Job[]=[
 {id:"JOB-1048",episode:"EP-7821",subject:"Duplicate charge after plan upgrade",state:"Settled",handled:"AI only",cost:"$4.21",basis:"Composite",maturity:"Mature",gaps:0,retries:1,model:"Nova 3.2",duration:"1m 42s",assurance:"Helpdesk event + simulated invoice"},
 {id:"JOB-1047",episode:"EP-7818",subject:"Export stalled at 92 percent",state:"Restated",handled:"AI → human",cost:"$18.76",basis:"Composite",maturity:"Mature",gaps:0,retries:3,model:"Atlas Pro",duration:"18m 06s",assurance:"Late reopen received"},
-{id:"JOB-1046",episode:"EP-7815",subject:"Change billing email",state:"Settled",handled:"AI only",cost:"$1.09",basis:"List estimate",maturity:"Provisional cost",gaps:1,retries:0,model:"Nova Mini",duration:"38s",assurance:"Outcome reported; invoice open"},
+{id:"JOB-1046",episode:"EP-7815",subject:"Change billing email",state:"Settled",handled:"AI only",cost:"$1.09",basis:"Invoice allocated",maturity:"Mature",gaps:0,retries:0,model:"Nova Mini",duration:"38s",assurance:"Helpdesk event + simulated invoice"},
 {id:"JOB-1045",episode:"EP-7813",subject:"SSO metadata mismatch",state:"Open",handled:"AI → human",cost:"$23.44",basis:"Composite",maturity:"Outcome immature",gaps:1,retries:2,model:"Atlas Pro",duration:"42m 19s",assurance:"Source watermark behind"},
 {id:"JOB-1044",episode:"EP-7811",subject:"Webhook signature rejected",state:"Settled",handled:"AI only",cost:"$7.31",basis:"Invoice allocated",maturity:"Mature",gaps:0,retries:2,model:"Nova 3.2",duration:"4m 12s",assurance:"Helpdesk event + simulated invoice"},
 {id:"JOB-1043",episode:"EP-7809",subject:"Cancel workspace with pending credit",state:"Provisional",handled:"AI → human",cost:"$11.86",basis:"Composite",maturity:"Reopen window",gaps:0,retries:1,model:"Atlas Pro",duration:"12m 51s",assurance:"Resolution reported; 3 days remain"},
