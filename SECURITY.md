@@ -2,23 +2,29 @@
 
 ## Current security boundary
 
-The public preview is designed to be a static, simulated artifact:
+Phase 0 contains specifications and workflow scaffolding, not a launched application. The planned public preview is designed to be a static, simulated artifact:
 
 - no customer or production data;
 - no authentication, API keys, forms, uploads, cookies, analytics, or runtime functions;
-- no outbound calls from the application;
-- no live integrations or alert delivery;
-- no claims of compliance, independent verification, or audited savings.
+- no outbound application calls or live alert delivery;
+- no live integrations or claims of compliance, independent verification, or audited savings.
 
-The hosting provider may process ordinary request logs under its own policies. Product copy must not claim that the host receives no data.
+The hosting provider may process ordinary request logs under its own policies. Future privacy copy must not claim that the host receives no data.
 
 ## Reporting
 
-Do not open a public issue for a suspected vulnerability. Until a dedicated security alias is configured, use the repository owner's private GitHub contact channel.
+Do not open a public issue for a suspected vulnerability. A dedicated security contact must be configured before public launch. Until then, report privately to the repository owner through an already-established trusted channel.
 
-## Supply chain
+## Active repository controls
 
-The current GitHub plan does not provide enforceable private-repository rulesets, branch protection, or enabled native secret/code scanning. The project therefore uses procedural owner gates plus remote checks such as gitleaks, Semgrep, OSV, dependency review, pinned action SHAs, a read-only workflow token, and explicit capability-gap documentation. These checks reduce risk; they do not create separation of duties.
+- third-party Actions are pinned to reviewed full commit SHAs;
+- the default workflow token is read-only;
+- workflows reject unpinned actions and obvious secret-shaped files;
+- the capability matrix distinguishes enforced controls from procedural gates.
+
+## Planned controls
+
+gitleaks, Semgrep, OSV scanning, dependency policy, SBOM generation, built-output allowlisting, CSP validation, and adversarial application tests are planned as source and a lockfile land. They are not active capabilities yet. Native dependency review, secret scanning, and code scanning are not claimed.
 
 ## Before live data
 

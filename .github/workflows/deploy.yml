@@ -16,12 +16,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: preview
+    env:
+      EXPECTED_SHA: ${{ inputs.expected_sha }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Validate requested SHA
+        run: '[[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]'
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ inputs.expected_sha }}
+          ref: ${{ env.EXPECTED_SHA }}
+          persist-credentials: false
       - name: Refuse a mismatched checkout
-        run: test "$(git rev-parse HEAD)" = "${{ inputs.expected_sha }}"
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
       - name: Deployment is not yet enabled
         run: |
           echo "Vercel capability and plan probe is pending."

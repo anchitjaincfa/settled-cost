@@ -9,14 +9,17 @@ Status: normative for the simulated preview.
 - **Run:** one agent execution.
 - **Trace:** the steps within a run.
 - **Reported outcome:** an event supplied by a source with a displayed assurance tier. It is not independent proof that the real-world outcome is true.
-- **Settled episode:** a reported resolved episode whose reopen deadline has elapsed and whose outcome source watermark covers that deadline.
+- **Confirmed resolution:** an explicit resolved event from the configured outcome source.
+- **Assumed resolution:** a closure inferred from another automation signal; it never enters the headline denominator.
+- **Timeout-derived closure:** inactivity past a policy duration; it never settles an episode and never enters the denominator.
+- **Settled episode:** a confirmed resolution whose reopen deadline has elapsed and whose outcome-source watermark covers that deadline.
 - **Cost maturity:** whether every required cost source for the cohort is closed or explicitly gapped.
 
 ## Canonical cohort
 
 A cohort is the set of in-scope episodes first opened within a UTC window under one policy version. An in-scope episode has at least one agent run. Human-only episodes are not included.
 
-Each cost line belongs to exactly one cohort or to a visible unassigned pool.
+A source cost line belongs to exactly one episode, one cohort pool, or a visible unassigned pool. Allocation entries—not mutation—move a disclosed share from a pool into a cohort.
 
 ## Headline formula
 
@@ -24,20 +27,34 @@ Each cost line belongs to exactly one cohort or to a visible unassigned pool.
 fully_loaded_cost_per_settled_resolution(cohort, policy, snapshot) =
   (
     all direct costs for cohort episodes in every state
-    + cohort allocation of shared cost
-    + cohort allocation of unattributed cost
+    + allocated shared cost
+    + allocated unattributed cost
   )
-  / count(settled episodes in cohort)
+  / count(confirmed settled episodes in cohort)
 ```
 
-If the denominator is zero, the metric is **undefined**, never zero or infinity.
+If the denominator is zero, the metric is **undefined**, never zero or infinity. If any policy-required cost component has unknown usage, price, or rate, the headline is **gapped** and has no final total. Known spend may appear only as a labeled partial amount and bound.
 
-Break out episodes as autonomous, human-assisted, and escalated-to-human. Break out resolution evidence as confirmed, assumed, and timeout-derived. The headline always discloses these compositions.
+Break out episodes as autonomous, human-assisted, and escalated-to-human. Assumed and timeout-derived closures are shown separately and do not enter the headline. A confirmed-only ratio is therefore the headline, not an optional secondary view.
+
+## Allocation policies
+
+Allocation is versioned and displayed with the metric.
+
+Preview policy v1:
+
+- shared platform cost is allocated equally across in-scope episodes in the accounting period;
+- unattributed provider cost is allocated across cohorts in proportion to their known provider-reported model cost;
+- if the proportional driver is zero or incomplete, the amount stays in the visible unassigned pool and the headline is gapped;
+- allocations plus remaining pool residual equal the source pool exactly.
+
+Filtered views recompute ratios from ledger sums and retain the cohort's allocation rule. They never average per-episode ratios.
 
 ## Qualifying reopens
 
-- A reopen whose event time is on or before the deadline qualifies as an in-window reopen.
+- A reopen whose event time is on or before the current deadline qualifies as an in-window reopen.
 - If it arrives after a source watermark already claimed coverage, it un-settles the episode and appends a restatement.
+- A subsequent confirmed re-resolution starts a new reopen deadline under the same policy version.
 - A reopen whose event time is after the deadline is a post-settlement recurrence. The prior episode remains settled and recurrence is reported separately.
 - A linked new ticket may qualify. Unlinked new tickets cannot be inferred into the episode and remain a disclosed limitation.
 
@@ -49,7 +66,7 @@ Bases: list estimate, contract estimate, provider reported, invoice allocated, a
 
 A displayed total may be single-basis or a labeled composite. Composite totals disclose the amount and share of every basis plus the weakest basis. Direct and allocated cost are separate. No implicit FX is permitted; preview currency is USD only.
 
-Money is integer micro-USD internally. Canonical JSON represents money as decimal strings. Allocation uses deterministic largest-remainder rounding and conserves exactly.
+Quantities and rates remain exact rationals through pricing. A rate is stored as integer micro-USD numerator per integer billing-unit denominator. Ledger posting rounds once to integer micro-USD using half-even rounding and records any residual; allocation uses deterministic largest-remainder rounding and conserves posted value exactly. Canonical wire values are strings matching `^-?[0-9]+$` for integer micro-USD or explicit numerator/denominator string pairs for unposted rationals. The displayed ratio retains its exact numerator and denominator and formats to two USD decimals using half-even rounding.
 
 ## Maturity, gaps, and assurance
 
@@ -57,7 +74,7 @@ Outcome maturity and cost maturity are independent. A total also carries:
 
 - origin: simulated, test, or future live;
 - assurance tier: simulated, manual, customer API, or system-of-record signed;
-- gaps: missing usage, unknown price, orphan operation, no outcome, incomplete watermark, unreconciled period, or unexplained invoice residual;
+- gaps: missing usage, unknown price, orphan operation, no outcome, incomplete watermark, unreconciled period, unexplained invoice residual, or sub-micro rounding residual;
 - as-of time, cohort window, policy version, ruleset version, and revision.
 
 A missing amount is a gap, not zero. Scenario ranges are deterministic bounds, not statistical confidence intervals.

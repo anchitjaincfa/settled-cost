@@ -8,11 +8,11 @@ The preview answers one question for support and AI operations leads:
 
 ## Current scope
 
-The first release is a static, read-only, explicitly simulated preview. It will contain no customer data, accounts, forms, cookies, analytics, runtime functions, external integrations, or working controls. Simulated events flow through the same deterministic domain rules used to calculate settlement, cost composition, reconciliation, restatements, and processing attestations.
+The first release is a static, read-only, explicitly simulated preview. It will contain no customer data, accounts, forms, cookies, analytics, runtime functions, external integrations, or working controls. When implemented, simulated events will flow through deterministic domain rules used to calculate settlement, cost composition, reconciliation, restatements, and processing attestations.
 
 This repository is private. Public output must never imply that a connector is live, an outcome is independently verified, or a simulated amount is a benchmark.
 
-## Repository shape
+## Planned repository shape
 
 - `apps/web` — Astro 7.4.5 static preview (added in the UI phase)
 - `packages/canonical` — deterministic encoding, hashing, money, and time primitives

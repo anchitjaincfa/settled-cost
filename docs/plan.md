@@ -2,7 +2,7 @@
 
 ## Product boundary
 
-Settled Cost is the system of record for:
+The planned live product is intended to become an inspectable record for:
 
 `support episode → reported outcome → fully loaded cost → inspectable provenance`
 
@@ -31,7 +31,7 @@ No working settings or integration controls ship. Architecture pages may describ
 
 Create the private repository, remote-only workflow, capability matrix, normative specs, claims registry, ADRs, pinned CI skeleton, and a one-value walking skeleton.
 
-Exit: a remote build is reproducible, each available gate is demonstrated, gaps are documented, and Claude approves the exact tree.
+Exit: a remote build is reproducible, each available gate is demonstrated, gaps are documented, and Claude records a SHA-bound review with no open P0/P1 findings.
 
 ### Phase 1 — truth core
 

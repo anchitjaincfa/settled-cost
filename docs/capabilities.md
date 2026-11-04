@@ -16,7 +16,14 @@ Probe date: 2026-11-03 (America/Los_Angeles)
 | Native secret scanning | Disabled on private probe repository | Use gitleaks; do not claim native protection |
 | Native code scanning | Not enabled on private probe repository | Use Semgrep/OSV; CodeQL only if capability becomes available |
 | Dependabot alerts | Disabled on private probe repository | Use OSV and scheduled update checks |
+| Native dependency review | Not probed and not assumed; commonly plan-limited on private repositories | Do not claim it; use explicit lockfile/OSV policy when implemented |
+| CODEOWNERS enforcement | File can document ownership but cannot block on current plan | Procedural owner signal only |
+| Environments/approvals | Not probed on this repository | Treat `environment: preview` as a label, not an approval gate |
 | GitHub App reviewer identity | Not available to current OAuth token | Claude review is evidence, not independent approval |
+
+## Probe scope
+
+GitHub observations came from the authenticated account and a prior private probe repository. Repository-specific controls must be re-probed on `settled-cost` before launch.
 
 ## Vercel
 

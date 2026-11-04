@@ -26,7 +26,7 @@ All preview scenarios are fictional, deterministic, and visibly simulated. At le
 | S20 | Crash around ledger/checkpoint | Old or new state only; retry converges | Test/model |
 | S21 | Post-window recurrence | Prior episode stays settled; recurrence reported | Yes |
 | S22 | Watermark outage | No timeout-based settlement; budget state unknown | Yes |
-| S23 | Negative unit economics | Costs exceed modeled value; no savings claim | Yes |
+| S23 | High-cost unfavorable cohort | Fully loaded cost is materially higher than the clean baseline; no savings claim | Yes |
 | S24 | Missing labor rate | Direct cost visible; fully loaded total gapped | Yes |
 
 ## Golden ownership
