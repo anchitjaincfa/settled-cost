@@ -1,0 +1,46 @@
+name: security-policy
+
+on:
+  pull_request:
+  push:
+    branches: [main, foundation]
+  schedule:
+    - cron: "17 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: none
+
+jobs:
+  repository-policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Reject obvious secret-shaped files
+        run: |
+          if find . -type f \( -name '.env' -o -name '*.pem' -o -name '*.key' -o -name 'id_rsa' \) -print -quit | grep -q .; then
+            echo "Secret-shaped file found"
+            exit 1
+          fi
+      - name: Require pinned actions and least privilege
+        shell: bash
+        run: |
+          violations="$(grep -RnE '^\s*(- )?uses:\s' .github/workflows | grep -vE 'uses:\s+(\./|[^ ]+@[0-9a-f]{40}(\s|$))' || true)"
+          if [[ -n "$violations" ]]; then
+            echo "$violations"
+            exit 1
+          fi
+          violations="$(grep -RnE '^\s*permissions:\s*write-all\s*$' .github/workflows || true)"
+          if [[ -n "$violations" ]]; then
+            echo "$violations"
+            exit 1
+          fi
+      - name: Capability note
+        run: |
+          echo "This job enforces repository policy only."
+          echo "gitleaks, Semgrep, OSV, SBOM, and application security tests are not active yet."
