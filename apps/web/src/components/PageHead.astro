@@ -1,0 +1,4 @@
+---
+const {eyebrow="Simulated preview",title,lede,actionHref,actionLabel}=Astro.props;
+---
+<header class="page-head"><div><p class="eyebrow">{eyebrow}</p><h1>{title}</h1>{lede&&<p class="lede">{lede}</p>}</div>{actionHref&&<a class="button secondary" href={actionHref}>{actionLabel}</a>}</header>

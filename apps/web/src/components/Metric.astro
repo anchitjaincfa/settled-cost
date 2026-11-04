@@ -1,0 +1,4 @@
+---
+const {label,value,delta,note,tone="default"}=Astro.props;
+---
+<article class:list={["metric",tone]}><p>{label}</p><strong>{value}</strong>{delta&&<span class="delta">{delta}</span>}{note&&<small>{note}</small>}</article>

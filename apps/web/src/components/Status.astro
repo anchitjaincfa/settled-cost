@@ -1,0 +1,4 @@
+---
+const {value}=Astro.props;const key=String(value).toLowerCase().replaceAll(" ","-").replaceAll("→","to");
+---
+<span class:list={["status",key]}>{value}</span>

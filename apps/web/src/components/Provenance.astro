@@ -1,0 +1,4 @@
+---
+const {maturity="Mature",gaps="No known gaps",assurance="Modeled inputs",basis="Composite",compact=false}=Astro.props;
+---
+<div class:list={["provenance",{compact}]} aria-label="Metric provenance"><span><small>Origin</small><strong>Simulated</strong></span><span><small>Basis</small><strong>{basis}</strong></span><span><small>Maturity</small><strong>{maturity}</strong></span><span><small>Gaps</small><strong>{gaps}</strong></span><span><small>Assurance</small><strong>{assurance}</strong></span></div>
