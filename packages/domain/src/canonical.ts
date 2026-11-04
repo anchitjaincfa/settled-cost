@@ -10,6 +10,10 @@ function canonicalize(value: unknown): string {
   }
   if (Array.isArray(value)) return `[${value.map(canonicalize).join(",")}]`;
   if (typeof value === "object") {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) {
+      throw new TypeError("Canonical JSON accepts only plain objects and arrays.");
+    }
     const object = value as Record<string, unknown>;
     return `{${Object.keys(object)
       .sort()

@@ -26,6 +26,8 @@ export interface Episode {
   readonly cohortId: string;
   readonly openedAt: string;
   readonly state: EpisodeState;
+  readonly resolvedAt: string | null;
+  readonly sourceWatermark: string | null;
   readonly agentRuns: number;
   readonly handlingMode: HandlingMode;
   readonly outcomeEvidence: OutcomeEvidence;
@@ -45,10 +47,12 @@ export interface CostLine {
   readonly microUsd: bigint;
   readonly effectiveAt: string;
   readonly reversesLineId?: string;
+  readonly replacesLineId?: string;
 }
 
 export interface Gap {
   readonly id: string;
+  readonly episodeId: string | null;
   readonly kind:
     | "missing_usage"
     | "unknown_price"
@@ -81,9 +85,14 @@ export interface FullyLoadedMetric {
   readonly origin: DataOrigin;
   readonly numeratorMicroUsd: bigint;
   readonly denominatorSettledEpisodes: number;
+  readonly eligibleEpisodeCount: number;
   readonly microUsdPerSettledEpisode: bigint | null;
-  readonly availability: "available" | "undefined_zero_settled";
-  readonly basis: "single" | "composite";
+  readonly availability:
+    | "available"
+    | "undefined_zero_settled"
+    | "undefined_no_cost_data";
+  readonly numeratorCompleteness: "complete" | "lower_bound";
+  readonly basis: "none" | "single" | "composite";
   readonly basisComposition: readonly BasisAmount[];
   readonly outcomeMaturity: CohortInput["outcomeMaturity"];
   readonly costMaturity: CohortInput["costMaturity"];

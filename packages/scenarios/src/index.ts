@@ -8,6 +8,7 @@ import type {
 } from "../../domain/src/index.js";
 
 const FIXED_AS_OF = "2026-11-03T00:00:00.000Z";
+const FIXED_WATERMARK = "2026-11-03T00:00:00.000Z";
 const COHORT_ID = "support-2026-10";
 
 function episodeState(index: number): Episode["state"] {
@@ -39,6 +40,8 @@ function makeEpisode(index: number): Episode {
     cohortId: COHORT_ID,
     openedAt: isoDay(index),
     state,
+    resolvedAt: state === "settled" ? isoDay(index) : null,
+    sourceWatermark: FIXED_WATERMARK,
     agentRuns: index % 5 === 0 ? 3 : index % 3 === 0 ? 2 : 1,
     handlingMode: handlingMode(index),
     outcomeEvidence: outcomeEvidence(index),
@@ -52,7 +55,7 @@ function makeEpisode(index: number): Episode {
 function makeDirectLines(index: number, episodeId: string): CostLine[] {
   const effectiveAt = isoDay(index);
   const lines: CostLine[] = [];
-  const modelAmount = BigInt(100_000 + index * 10_000);
+  const modelAmount = 100_000n + BigInt(index) * 10_000n;
   if (index === 5) {
     lines.push(
       {
@@ -85,6 +88,7 @@ function makeDirectLines(index: number, episodeId: string): CostLine[] {
         kind: "accrual",
         microUsd: modelAmount + 5_000n,
         effectiveAt: "2026-11-01T00:00:00.000Z",
+        replacesLineId: "model-005-original",
       },
     );
   } else {
@@ -106,7 +110,7 @@ function makeDirectLines(index: number, episodeId: string): CostLine[] {
     category: "tool",
     basis: "list_estimate",
     kind: "accrual",
-    microUsd: BigInt(20_000 + index * 1_000),
+    microUsd: 20_000n + BigInt(index) * 1_000n,
     effectiveAt,
   });
   const mode = handlingMode(index);
@@ -154,12 +158,14 @@ export function representativeScenario(): CohortInput {
   const gaps: readonly Gap[] = [
     {
       id: "gap-unattributed-001",
+      episodeId: null,
       kind: "unattributed_cost",
       affectedMicroUsd: 480_000n,
       detail: "Simulated provider spend could not be joined to an episode and is visibly allocated.",
     },
     {
       id: "gap-watermark-001",
+      episodeId: null,
       kind: "source_watermark",
       affectedMicroUsd: null,
       detail: "Three open episodes remain outside the settled denominator.",
@@ -192,8 +198,14 @@ export function zeroSettledScenario(): CohortInput {
       ...episode,
       cohortId: "support-zero-settled",
       state: "open" as const,
+      resolvedAt: null,
     })),
     ledger: base.ledger.map((line) => ({ ...line, cohortId: "support-zero-settled" })),
+    gaps: base.gaps.map((gap) =>
+      gap.id === "gap-watermark-001"
+        ? { ...gap, detail: "All 24 episodes remain outside the settled denominator." }
+        : gap,
+    ),
     outcomeMaturity: "provisional",
   };
 }

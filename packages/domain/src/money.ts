@@ -1,5 +1,9 @@
 export const MICRO_USD_PER_USD = 1_000_000n;
 
+export function codeUnitCompare(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 export function assertMicroUsd(value: bigint): bigint {
   if (typeof value !== "bigint") {
     throw new TypeError("Money must be represented as bigint micro-USD.");
@@ -48,27 +52,39 @@ export function allocateLargestRemainder(
     if (totalMicroUsd === 0n) return [];
     throw new RangeError("Cannot allocate a non-zero amount without targets.");
   }
+  const ids = new Set<string>();
+  for (const { id } of targets) {
+    if (ids.has(id)) throw new Error(`Duplicate allocation target id: ${id}`);
+    ids.add(id);
+  }
   const totalWeight = sumMicroUsd(targets.map(({ weight }) => {
     if (weight < 0n) throw new RangeError("Allocation weights cannot be negative.");
     return weight;
   }));
   if (totalWeight === 0n) throw new RangeError("At least one allocation weight must be positive.");
 
-  const working = targets.map(({ id, weight }) => ({
+  const working = targets.map(({ id, weight }, index) => ({
     id,
+    index,
     quotient: (totalMicroUsd * weight) / totalWeight,
     remainder: (totalMicroUsd * weight) % totalWeight,
   }));
-  let remaining = totalMicroUsd - sumMicroUsd(working.map(({ quotient }) => quotient));
+  const floorTotal = sumMicroUsd(working.map(({ quotient }) => quotient));
+  const bonusCount = Number(totalMicroUsd - floorTotal);
   const ranked = [...working].sort((a, b) =>
     a.remainder === b.remainder
-      ? a.id.localeCompare(b.id)
+      ? codeUnitCompare(a.id, b.id)
       : a.remainder > b.remainder ? -1 : 1,
   );
-  const bonus = new Set(ranked.slice(0, Number(remaining)).map(({ id }) => id));
-  remaining -= BigInt(bonus.size);
-  if (remaining !== 0n) throw new Error("Largest-remainder allocation did not conserve value.");
-  return working
-    .map(({ id, quotient }) => ({ id, microUsd: quotient + (bonus.has(id) ? 1n : 0n) }))
-    .sort((a, b) => a.id.localeCompare(b.id));
+  const bonusIndexes = new Set(ranked.slice(0, bonusCount).map(({ index }) => index));
+  const result = working
+    .map(({ id, index, quotient }) => ({
+      id,
+      microUsd: quotient + (bonusIndexes.has(index) ? 1n : 0n),
+    }))
+    .sort((a, b) => codeUnitCompare(a.id, b.id));
+  if (sumMicroUsd(result.map(({ microUsd }) => microUsd)) !== totalMicroUsd) {
+    throw new Error("Largest-remainder allocation did not conserve value.");
+  }
+  return result;
 }
