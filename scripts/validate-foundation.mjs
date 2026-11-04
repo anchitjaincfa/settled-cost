@@ -6,7 +6,7 @@ const registry = readJson("claims/registry.json");
 const schema = readJson("claims/registry.schema.json");
 
 if (pkg.private !== true) throw new Error("package.json must remain private");
-if (pkg.engines?.node !== ">=22.23.4 <23") throw new Error("Node engine drift");
+if (pkg.engines?.node !== "22.x") throw new Error("Node engine drift");
 if (!Array.isArray(registry.claims) || registry.claims.length === 0) throw new Error("Claims registry is empty");
 const allowed = new Set(["implemented-in-preview", "modeled-pure", "designed-for-preview", "designed-only", "not-started"]);
 for (const claim of registry.claims) {
