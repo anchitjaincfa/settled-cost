@@ -1,0 +1,4 @@
+---
+import Shell from "../../../layouts/Shell.astro";import PageHead from "../../../components/PageHead.astro";import Status from "../../../components/Status.astro";import {jobs} from "../../../lib/data";
+---
+<Shell title="Episodes" demo active="Episodes"><div class="wrap"><PageHead title="Support episodes" lede="One customer issue across linked tickets, agent runs, retries, and handoffs."/><div class="table-wrap"><table><thead><tr><th>Episode</th><th>Issue</th><th>Outcome state</th><th>Handled by</th><th>Reopens</th><th>Cost basis</th><th class="amount">Cohort cost</th></tr></thead><tbody>{jobs.map(j=><tr><td><a href={"/demo/episodes/"+j.episode.toLowerCase()}>{j.episode}</a></td><td>{j.subject}</td><td><Status value={j.state}/></td><td>{j.handled}</td><td>{j.state==="Restated"?1:0}</td><td>{j.basis}</td><td class="amount">{j.cost}</td></tr>)}</tbody></table></div></div></Shell>

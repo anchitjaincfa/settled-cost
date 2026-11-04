@@ -1,0 +1,13 @@
+---
+import "../styles/global.css";
+const {title,description="Inspect the economics and evidence behind every simulated AI support resolution.",demo=false,active=""}=Astro.props;
+const nav=[["Overview","/demo"],["Jobs","/demo/jobs"],["Episodes","/demo/episodes"],["Ledger","/demo/ledger"],["Reconcile","/demo/reconciliation"],["Restatements","/demo/restatements"],["Budgets","/demo/budgets"]] as const;
+---
+<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="description" content={description}/><meta name="color-scheme" content="light dark"/>{demo&&<meta name="robots" content="noindex,nofollow,noarchive"/>}<link rel="icon" href="/favicon.svg"/><title>{title} · Settled Cost</title></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header class="site-header"><a class="brand" href="/" aria-label="Settled Cost home"><span class="brand-mark" aria-hidden="true">SC</span><span>Settled Cost <small>working name</small></span></a><nav class="top-nav" aria-label="Primary"><a href="/method">Method</a><a href="/limitations">Limitations</a><a href="/security">Security</a><a href="/docs">Docs</a></nav><a class="button compact" href="/demo">Open preview</a></header>
+{demo&&<div class="simulation-banner" role="note"><strong>Simulated preview</strong><span>Fictional support, cost, and invoice data. No live integration has been tested.</span></div>}
+{demo&&<nav class="demo-nav" aria-label="Preview sections">{nav.map(([label,href])=><a class:list={{active:active===label}} aria-current={active===label?"page":undefined} href={href}>{label}</a>)}</nav>}
+<main id="content"><slot/></main>
+<footer><div><strong>Settled Cost</strong><p>A transparent method for task-level agent economics.</p></div><nav aria-label="Footer"><a href="/method">Method</a><a href="/security">Security</a><a href="/docs">Docs</a><a href="/direction">Direction</a><a href="/architecture">Architecture</a><a href="/verify">Verifier</a><a href="/limitations">Limitations</a></nav><p class="fine">Static preview · no accounts, cookies, analytics, or customer data.</p></footer>
+</body></html>
